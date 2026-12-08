@@ -1,0 +1,14 @@
+numpy
+pandas
+scikit-learn
+scipy
+sentence-transformers
+hdbscan
+lightgbm
+networkx
+lxml
+matplotlib
+tqdm
+joblib
+pillow
+gradio>=6,<7

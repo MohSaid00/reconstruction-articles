@@ -1,0 +1,15 @@
+{
+  "Agglomerative": {
+    "linkage": "average",
+    "text_weight": 0.15,
+    "threshold": 0.3,
+    "x_weight": 2
+  },
+  "HDBSCAN": {
+    "min_cluster_size": 20,
+    "min_samples": 5,
+    "selection": "leaf",
+    "text_weight": 0.05,
+    "x_weight": 0.5
+  }
+}
