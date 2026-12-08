@@ -50,11 +50,39 @@ La distance entre deux lignes combine l'écart horizontal, l'espace vertical et 
 
 La position apporte l'essentiel : avec la position seule, la validation atteint déjà 0,476 (agglomératif) et 0,467 (HDBSCAN), contre 0,478 avec le texte pour les deux. Avec le texte seul, la première version du projet obtenait moins de 0,02 sur le test.
 
+## Partir de l'image : effet de l'OCR
+
+Tesseract (modèle français) permet de traiter une page sans PAGE-XML.
+
+**Prétraitement**, comparé sur 60 lignes de chacune des 32 pages de validation :
+
+| Prétraitement des lignes | CER | WER |
+|---|---:|---:|
+| **Aucun (niveaux de gris)** | **36,6 %** | **50,4 %** |
+| Contraste | 36,6 % | 50,4 % |
+| Marge | 40,2 % | 55,2 % |
+| Agrandissement ×2 | 43,5 % | 55,0 % |
+| Contraste, agrandissement et marge | 47,2 % | 58,8 % |
+
+Aucun prétraitement testé n'améliore la lecture. Un premier essai sur une seule page suggérait l'inverse : il ne se généralisait pas.
+
+**Reconnaissance sur le test** (20 803 lignes) : CER 34,7 %, WER 52,8 %, par rapport au texte du PAGE-XML.
+
+**Effet sur la reconstruction des articles** (19 pages de test) :
+
+| Entrée | ARI moyen |
+|---|---:|
+| Lignes et texte du PAGE-XML | 0,530 |
+| Lignes du PAGE-XML, texte lu par Tesseract | 0,514 |
+| Image seule : détection et lecture par Tesseract | 0,424 |
+
+La reconstruction résiste bien aux erreurs de lecture (-0,016), mais beaucoup moins à la détection des lignes : Tesseract n'en retrouve que 78,1 %, et le score baisse à 0,424. Une ligne non retrouvée est comptée comme un groupe isolé. Le modèle de regroupement n'a pas été réentraîné sur des lignes détectées par Tesseract.
+
 ## Limites
 
 - Le jeu de test est petit (19 pages) et issu d'une seule collection.
 - L'écart entre validation (0,627) et test (0,530) montre que le score dépend des éditions évaluées.
-- L'entrée est un PAGE-XML : l'OCR et la détection des lignes sont déjà faits.
+- Sans PAGE-XML, la détection des lignes par Tesseract fait nettement baisser le score.
 - Un seul lien erroné suffit à fusionner deux articles.
 - L'ordre de lecture repose sur une règle géométrique, non évaluée quantitativement.
 
@@ -74,6 +102,8 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
+Pour l'OCR, installer aussi [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) avec le français.
+
 ## Reproduire les résultats
 
 ```powershell
@@ -82,6 +112,8 @@ python scripts/prepare_graph_dataset.py
 python scripts/train_graph_model.py
 python scripts/tune_baselines.py
 python scripts/compare_methods_test.py
+python scripts/evaluate_ocr.py preprocessing
+python scripts/evaluate_ocr.py test
 ```
 
 ## Utilisation
@@ -92,7 +124,7 @@ Application web, sur http://127.0.0.1:7860 :
 python app.py
 ```
 
-Déposer le fichier XML et, si disponible, le scan de la page : un clic sur un article affiche son découpage dans l'image et son texte. Le dossier `examples/` contient une page de test (*Le Gaulois*, 15 juillet 1869, scan réduit, issue du jeu de données ci-dessous) pour essayer sans rien télécharger.
+Déposer le scan de la page, son fichier PAGE-XML, ou les deux. Sans XML, Tesseract lit l'image. Avec le scan, un clic sur un article affiche son découpage dans l'image et son texte. Le dossier `examples/` contient une page de test (*Le Gaulois*, 15 juillet 1869, scan réduit, issue du jeu de données ci-dessous) pour essayer sans rien télécharger.
 
 En ligne de commande :
 
@@ -121,7 +153,7 @@ python -m unittest discover -s tests -v
 app.py            application Gradio
 main.py           pipeline en ligne de commande
 config/           paramètres
-src/              lecture XML, indices, regroupement, export
+src/              lecture XML, OCR, indices, regroupement, export
 scripts/          préparation des données, entraînement, évaluation
 models/           modèle LightGBM entraîné
 examples/         une page pour essayer

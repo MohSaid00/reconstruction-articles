@@ -11,4 +11,5 @@ matplotlib
 tqdm
 joblib
 pillow
+pytesseract
 gradio>=6,<7

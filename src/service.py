@@ -5,7 +5,6 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw
 
-from src.preprocessing.extract_xml import extract_page_xml
 from src.preprocessing.prepare_blocks import prepare_blocks
 from src.reconstruction.reconstruct_articles import reconstruct_articles
 
@@ -13,11 +12,10 @@ from src.reconstruction.reconstruct_articles import reconstruct_articles
 Image.MAX_IMAGE_PIXELS = 300_000_000
 
 
-def analyze_page(xml_path, sbert_model, graph_model, threshold):
+def analyze_page(page, sbert_model, graph_model, threshold):
     """Reconstruit les articles d'une page, du plus long au plus court."""
     from src.clustering.graph_pipeline import run_graph_pipeline
 
-    page = extract_page_xml(xml_path)
     blocks = prepare_blocks(page)
 
     if len(blocks) < 2:

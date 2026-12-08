@@ -6,6 +6,8 @@ from sentence_transformers import SentenceTransformer
 from config.settings import (
     DEFAULT_DEVICE, DEFAULT_GRAPH_THRESHOLD, GRAPH_EMBEDDING_MODEL, PROJECT_ROOT
 )
+from src.ocr.engine import ocr_page
+from src.preprocessing.extract_xml import extract_page_xml
 from src.service import (
     analyze_page, article_at, crop_article, draw_page, load_scan,
     search_articles
@@ -21,11 +23,14 @@ def title(index, article):
 
 
 def analyze(xml_file, scan_file):
-    if xml_file is None:
-        raise gr.Error("Choisis d'abord un fichier PAGE-XML.")
+    if xml_file is None and scan_file is None:
+        raise gr.Error("Dépose le scan de la page, ou son fichier PAGE-XML.")
     try:
+        # Sans XML, Tesseract détecte et lit les lignes dans l'image
+        page = (extract_page_xml(xml_file) if xml_file
+                else ocr_page(scan_file))
         page, articles = analyze_page(
-            xml_file, sbert_model, graph_model, DEFAULT_GRAPH_THRESHOLD)
+            page, sbert_model, graph_model, DEFAULT_GRAPH_THRESHOLD)
     except ValueError as error:
         raise gr.Error(str(error))
 
@@ -38,7 +43,8 @@ def analyze(xml_file, scan_file):
     return (
         state,
         draw_page(page, articles, scan=scan),
-        f"{len(page['blocks'])} lignes regroupées en {len(articles)} articles.",
+        f"{len(page['blocks'])} lignes regroupées en {len(articles)} articles"
+        + (" (texte lu par Tesseract)." if xml_file is None else "."),
         gr.update(choices=choices, value=None),
         "",
         "",
@@ -94,15 +100,15 @@ def search(query, state):
 with gr.Blocks(title="Reconstruction d'articles") as demo:
     gr.Markdown(
         "# Reconstruction d'articles de journaux anciens\n"
-        "Dépose une page au format PAGE-XML : les lignes sont regroupées "
-        "par article."
+        "Dépose le scan d'une page de journal (l'OCR est alors fait par "
+        "Tesseract), avec son fichier PAGE-XML si tu l'as."
     )
     state = gr.State()
 
     with gr.Row():
         with gr.Column():
-            xml_file = gr.File(label="Fichier PAGE-XML", file_types=[".xml"])
-            scan_file = gr.File(label="Scan de la page (facultatif, .jpg)",
+            xml_file = gr.File(label="Fichier PAGE-XML (facultatif)", file_types=[".xml"])
+            scan_file = gr.File(label="Scan de la page (.jpg)",
                                 file_types=[".jpg", ".jpeg", ".png"])
             button = gr.Button("Reconstruire", variant="primary")
             summary = gr.Markdown()
